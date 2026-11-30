@@ -773,7 +773,7 @@ var T={
     defDisciplineOwner:"Discipline Owner", defDisciplineOwnerText:"Faglig ansvarlig for korrektheten av data knyttet til en gitt disiplin (elektro, hydraulikk, osv.).",
     regOperatingModes:"Driftsmoduser", opModeId:"Modus-ID", opModeName:"Modusnavn",
     regLoadCases:"Load Cases", lcCaseId:"Load Case-ID", lcName:"Navn", lcBasis:"Grunnlag",
-    lcModesIncluded:"Inkluderte moduser (fra forbrukslinjenes driftsmodus)", lcCalcDemand:"Beregnet behov (automatisk)",
+    lcModesIncluded:"Inkluderte driftsmoduser", lcTbdWhich:"Mangler verdi (ikke medregnet)", lcCalcDemand:"Beregnet behov (automatisk)",
     lcAdd:"Ny load case", lcSumAC:"AC", lcSumDC:"DC", lcSumHyd:"Hydraulikk", lcNone:"Ingen load cases definert ennå",
     noRowsInDoc:"Ingen tags valgt for dette prosjektet ennå.",
     typeOptions:{elec:"Elektrisk kraft",air:"Trykkluft",hyd:"Hydraulikk",cool:"Kjølevann",fresh:"Ferskvann",sea:"Sjøvann",diesel:"Diesel",chem:"Kjemikalier",steam:"Damp",other:"Annet"}
@@ -1227,7 +1227,7 @@ var T={
     defDisciplineOwner:"Discipline Owner", defDisciplineOwnerText:"The person responsible for the correctness of data belonging to a given discipline (electrical, hydraulic, etc.).",
     regOperatingModes:"Operating Modes", opModeId:"Mode ID", opModeName:"Mode Name",
     regLoadCases:"Load Cases", lcCaseId:"Load Case ID", lcName:"Name", lcBasis:"Basis",
-    lcModesIncluded:"Included modes (from consumption line operating mode)", lcCalcDemand:"Calculated demand (automatic)",
+    lcModesIncluded:"Included operating modes", lcTbdWhich:"Missing value (not included)", lcCalcDemand:"Calculated demand (automatic)",
     lcAdd:"New load case", lcSumAC:"AC", lcSumDC:"DC", lcSumHyd:"Hydraulic", lcNone:"No load cases defined yet",
     noRowsInDoc:"No tags selected for this project yet.",
     typeOptions:{elec:"Electrical power",air:"Compressed air",hyd:"Hydraulic power",cool:"Cooling medium",fresh:"Fresh water",sea:"Sea water",diesel:"Diesel oil",chem:"Chemical injection",steam:"Steam",other:"Other"}
@@ -6974,9 +6974,10 @@ function consumerSummary(tag){
 }
 /* Grupper -> gammel form {elecAC, acGroups, elecDC, hyd} brukt av load cases, produkttre og systemnivå */
 function groupsToShape(groups){
-  var sh={elecAC:0,elecDC:0,hyd:0,hydUnit:"",acGroups:{},acStart:{},tbd:0};
+  var sh={elecAC:0,elecDC:0,hyd:0,hydUnit:"",acGroups:{},acStart:{},tbd:0,tbdList:[]};
   groups.forEach(function(g){
     var p=g.key.split("|");sh.tbd+=g.tbdVals.length;
+    g.tbdVals.forEach(function(lab){sh.tbdList.push(lab+" ("+cGroupLabel(g.key)+")");});
     if(p[0]==="ac"&&g.nS){sh.elecAC+=g.sMax;sh.acGroups[p[1]]=(sh.acGroups[p[1]]||0)+g.sMax;if(g.start)sh.acStart[p[1]]=g.start.s;}
     else if(p[0]==="dc"&&g.nDc){sh.elecDC+=g.dcDim/1000;}
     else if(g.flowUnit){sh.hyd+=g.flowMax;sh.hydUnit=g.flowUnit;}
@@ -8371,10 +8372,11 @@ function renderLoadCasesCard(p,skipHeader){
       if(demand.elecDC)sumParts.push(d.lcSumDC+": "+fmtNum(demand.elecDC)+" kW");
       if(demand.hyd)sumParts.push(d.lcSumHyd+": "+fmtNum(demand.hyd)+" "+demand.hydUnit);
       if(demand.tbd)sumParts.push('<span class="status-pill alert">+ TBD ('+demand.tbd+')</span>');
+      var tbdNote=(demand.tbdList&&demand.tbdList.length)?'<div style="font-size:11.5px;color:#B3432B;margin-top:2px">'+esc(d.lcTbdWhich)+': '+esc(demand.tbdList.join(" · "))+'</div>':'';
       html+='<div class="line-item"><div class="row"><div><b>'+esc(lc.caseId)+'</b> '+esc(lc.name)+
         '<div class="muted">'+esc(lc.description)+'</div>'+
         '<div class="muted">'+d.lcModesIncluded+': '+esc(modeNames||"—")+'</div>'+
-        '<div class="muted"><b>'+d.lcCalcDemand+':</b> '+(sumParts.length?sumParts.join(" · "):"—")+'</div></div>'+
+        '<div class="muted"><b>'+d.lcCalcDemand+':</b> '+(sumParts.length?sumParts.join(" · "):"—")+'</div>'+tbdNote+'</div>'+
         '<div style="white-space:nowrap"><button class="ghost" data-lcEdit="'+p.id+'|'+lc.id+'">'+d.edit+'</button> <button class="danger-btn" data-lcDel="'+p.id+'|'+lc.id+'">'+d.del+'</button></div></div></div>';
     });
   }
@@ -9977,7 +9979,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-11-30.3";
+var APP_VERSION="2026-11-30.4";
 var appOutdated=false,appNewVersion="";
 function appVersionCheck(){
   if(!/^https?:/.test(location.protocol)||!window.fetch)return;
