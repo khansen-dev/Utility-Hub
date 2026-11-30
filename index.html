@@ -607,7 +607,7 @@ var T={
     btnSaveData:"Lagre", btnOpenData:"Åpne", confirmOpenData:"Dette erstatter alt du har i appen nå med innholdet i filen. Det du har nå lastes automatisk ned som sikkerhetskopi først. Fortsette?",
     openDataError:"Kunne ikke lese filen – er det en gyldig UCD Pilot-datafil?", openDataSuccess:"Data lastet inn.",
     mergeDone:"Sammenslåing fullført:", mergeNothing:"Ingenting nytt å legge til – alt fantes fra før.",
-    mergeTags:"nye tags", mergeUpdated:"oppdatert til nyeste versjon", mergeRemoved:"tagger fjernet (slettet på annen enhet)", syncClaimBtn:"Gjør denne enhetens data gjeldende", syncClaimTitle:"Bruk når enhetene viser ulike versjoner av samme tag", syncClaimConfirm:"Alle tagger og prosjekter på DENNE enheten markeres som nyeste og skyves til skyen. Andre enheter tar dem inn ved neste synk (innen ca. 1 minutt).\n\nEndringer som bare finnes på andre enheter, går tapt for tagger/prosjekter som finnes her.\n\nFortsette?", syncClaimDone:"Denne enhetens data er nå gjeldende", syncClaimOffline:"Markert som nyeste. Logg inn for å skyve til skyen.", mergeProjects:"nye prosjekter", mergeDeclarations:"nye private DoC-er", mergeShared:"nye delte DoC-er",
+    mergeTags:"nye tags", appUpdateText:"Ny versjon av Utility Hub er publisert. Sky-synk er satt på pause til du oppdaterer.", appUpdateBtn:"Oppdater nå", mergeUpdated:"oppdatert til nyeste versjon", mergeRemoved:"tagger fjernet (slettet på annen enhet)", syncClaimBtn:"Gjør denne enhetens data gjeldende", syncClaimTitle:"Bruk når enhetene viser ulike versjoner av samme tag", syncClaimConfirm:"Alle tagger og prosjekter på DENNE enheten markeres som nyeste og skyves til skyen. Andre enheter tar dem inn ved neste synk (innen ca. 1 minutt).\n\nEndringer som bare finnes på andre enheter, går tapt for tagger/prosjekter som finnes her.\n\nFortsette?", syncClaimDone:"Denne enhetens data er nå gjeldende", syncClaimOffline:"Markert som nyeste. Logg inn for å skyve til skyen.", mergeProjects:"nye prosjekter", mergeDeclarations:"nye private DoC-er", mergeShared:"nye delte DoC-er",
     mergeDirectives:"nye direktiver", mergeStandards:"nye standarder", mergeNb:"nye meldte organ",
     regTitle:"Registre", regAssumptions:"Forutsetninger", regOpenItems:"Åpne punkter", regReferences:"Referanser", regRevisions:"Revisjonshistorikk",
     regDescription:"Beskrivelse", regDiscipline:"Ansvarlig disiplin", regStatus:"Status", regStatusOpen:"Åpen", regStatusClosed:"Lukket", assumpSuggest:"Forslag", assumpSuggestTitle:"Vanlige forutsetninger for en UCD", assumpSuggestIntro:"Kryss av de som gjelder. Verdier i [klammer] må fylles inn etterpå via Rediger.", assumpAddSelected:"Legg til valgte", assumpAlready:"allerede lagt til", assumpFillIn:"Fyll inn", regResolution:"Konklusjon / avklaring", regClosedRev:"Lukket i rev.", regResolutionMissing:"Konklusjon mangler", regResolutionRequired:"Skriv konklusjonen før punktet lukkes — hva ble avklart, og mot hvilken kilde?", hintResolution:"Hva ble avklart og hvordan? Oppgi kilde, f.eks. e-post, møtereferat eller dokumentnr.",
@@ -1061,7 +1061,7 @@ var T={
     btnSaveData:"Save", btnOpenData:"Open", confirmOpenData:"This will replace everything currently in the app with the contents of the file. What you have now will be auto-downloaded as a backup first. Continue?",
     openDataError:"Could not read the file — is it a valid UCD Pilot data file?", openDataSuccess:"Data loaded.",
     mergeDone:"Merge complete:", mergeNothing:"Nothing new to add — everything already existed.",
-    mergeTags:"new tags", mergeUpdated:"updated to latest version", mergeRemoved:"tags removed (deleted on another device)", syncClaimBtn:"Make this device's data current", syncClaimTitle:"Use when devices show different versions of the same tag", syncClaimConfirm:"All tags and projects on THIS device are marked as newest and pushed to the cloud. Other devices take them in at the next sync (within about 1 minute).\n\nChanges that only exist on other devices are lost for tags/projects that exist here.\n\nContinue?", syncClaimDone:"This device's data is now current", syncClaimOffline:"Marked as newest. Log in to push to the cloud.", mergeProjects:"new projects", mergeDeclarations:"new private DoCs", mergeShared:"new shared DoCs",
+    mergeTags:"new tags", appUpdateText:"A new version of Utility Hub has been published. Cloud sync is paused until you update.", appUpdateBtn:"Update now", mergeUpdated:"updated to latest version", mergeRemoved:"tags removed (deleted on another device)", syncClaimBtn:"Make this device's data current", syncClaimTitle:"Use when devices show different versions of the same tag", syncClaimConfirm:"All tags and projects on THIS device are marked as newest and pushed to the cloud. Other devices take them in at the next sync (within about 1 minute).\n\nChanges that only exist on other devices are lost for tags/projects that exist here.\n\nContinue?", syncClaimDone:"This device's data is now current", syncClaimOffline:"Marked as newest. Log in to push to the cloud.", mergeProjects:"new projects", mergeDeclarations:"new private DoCs", mergeShared:"new shared DoCs",
     mergeDirectives:"new directives", mergeStandards:"new standards", mergeNb:"new notified bodies",
     regTitle:"Registers", regAssumptions:"Assumptions", regOpenItems:"Open items", regReferences:"References", regRevisions:"Revision history",
     regDescription:"Description", regDiscipline:"Responsible discipline", regStatus:"Status", regStatusOpen:"Open", regStatusClosed:"Closed", assumpSuggest:"Suggestions", assumpSuggestTitle:"Common assumptions for a UCD", assumpSuggestIntro:"Tick those that apply. Values in [brackets] must be filled in afterwards via Edit.", assumpAddSelected:"Add selected", assumpAlready:"already added", assumpFillIn:"Fill in", regResolution:"Resolution", regClosedRev:"Closed in rev.", regResolutionMissing:"Resolution missing", regResolutionRequired:"Enter the resolution before closing — what was agreed, and based on which source?", hintResolution:"What was agreed and how? State the source, e.g. e-mail, minutes or document no.",
@@ -9613,6 +9613,7 @@ function doCloudWrite(silent){
 }
 function cloudSave(){
   if(!firebaseEnabled||!fbUser)return;
+  if(appOutdated){alert(t().appUpdateText);return;}
   if(!confirm(t().cloudSaveConfirm))return;
   doCloudWrite(false);
 }
@@ -9625,13 +9626,13 @@ function cloudSave(){
    umiddelbar synk på forespørsel. */
 var lastAutoCloudPushSnapshot=null;
 function autoCloudPushIfChanged(){
-  if(!firebaseEnabled||!fbUser)return;
+  if(!firebaseEnabled||!fbUser||appOutdated)return;
   var snap=JSON.stringify({tags:state.tags,projects:state.projects,docCustom:state.docCustom,hydComponentLossLibrary:state.hydComponentLossLibrary,hydFluidLibrary:state.hydFluidLibrary,sharedDeclarations:state.sharedDeclarations,declarations:state.declarations,deletedTagNos:state.deletedTagNos});
   if(snap===lastAutoCloudPushSnapshot)return;
   doCloudWrite(true).then(function(ok){if(ok)lastAutoCloudPushSnapshot=snap;});
 }
 function autoCloudPull(){
-  if(!firebaseEnabled||!fbUser)return;
+  if(!firebaseEnabled||!fbUser||appOutdated)return;
   if(hasUnsavedEdit()||hasDirtyFormFields())return; /* aldri forstyrr et pågående, ulagret redigeringsøkt */
   doCloudMerge(true);
 }
@@ -9715,6 +9716,7 @@ function doCloudMerge(silent){
   }).catch(function(err){console.error(err);if(!silent)alert(t().cloudError);});
 }
 function cloudMerge(){
+  if(appOutdated){alert(t().appUpdateText);return;}
   doCloudMerge(false);
 }
 
@@ -9969,6 +9971,33 @@ function syncUnionDeleted(src){
   if(Array.isArray(src.deletedTagNos)){state.deletedTagNos=state.deletedTagNos||[];src.deletedTagNos.forEach(function(tn){if(state.deletedTagNos.indexOf(tn)<0)state.deletedTagNos.push(tn);});}
   if(Array.isArray(src.deletedIds)){state.deletedIds=state.deletedIds||[];src.deletedIds.forEach(function(id){if(state.deletedIds.indexOf(id)<0)state.deletedIds.push(id);});}
 }
+/* ================= VERSJON: varsel når ny versjon er publisert =================
+   APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
+   Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
+   til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
+var APP_VERSION="2026-11-30.2";
+var appOutdated=false,appNewVersion="";
+function appVersionCheck(){
+  if(!/^https?:/.test(location.protocol)||!window.fetch)return;
+  var base=location.href.split("#")[0].split("?")[0];
+  fetch(base+"?vcheck="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(txt){
+    var m=new RegExp("var APP_"+"VERSION=\"([^\"]+)\"").exec(txt||"");
+    if(!m||m[1]===APP_VERSION||m[1]<APP_VERSION)return;
+    appOutdated=true;appNewVersion=m[1];appShowUpdateBar();
+  }).catch(function(){});
+}
+function appShowUpdateBar(){
+  if(document.getElementById("appUpdateBar"))return;
+  var d=t(),bar=document.createElement("div");
+  bar.id="appUpdateBar";
+  bar.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#1F4E79;color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;box-shadow:0 -2px 10px rgba(0,0,0,.25)";
+  bar.innerHTML='<span>'+esc(d.appUpdateText)+'</span><button style="background:#fff;color:#1F4E79;border:0;border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap">'+esc(d.appUpdateBtn)+'</button>';
+  bar.querySelector("button").onclick=function(){
+    try{autosaveToLocal();}catch(e){}
+    location.replace(location.href.split("#")[0].split("?")[0]+"?v="+encodeURIComponent(appNewVersion));
+  };
+  document.body.appendChild(bar);
+}
 var LOCAL_AUTOSAVE_KEY="uh_autosave_v1";
 
 function autosaveToLocal(){
@@ -10043,6 +10072,9 @@ restoreFromLocalAutosave();
 setInterval(autosaveToLocal,3000);
 setInterval(autoCloudPushIfChanged,15000);
 setInterval(autoCloudPull,45000);
+setTimeout(appVersionCheck,4000);
+setInterval(appVersionCheck,300000);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")appVersionCheck();});
 window.addEventListener("beforeunload",autosaveToLocal);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")autosaveToLocal();});
 window.addEventListener("beforeunload",function(e){
