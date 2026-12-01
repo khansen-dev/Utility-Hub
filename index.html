@@ -592,7 +592,7 @@ var T={
     datasheetPickTag:"Velg tag", datasheetChooseTag:"— Velg —",
     newProject:"Nytt prosjekt", projectName:"Prosjektnavn", customer:"Kunde / sluttbruker", editProjectInfo:"Rediger prosjektnavn",
     emptyProjects:"Ingen prosjekter ennå.", systemLevel:"Systemnivå (valgfritt)",
-    sysCapacity:"Total systemkapasitet", sysMaxLoad:"Maks samtidig forbrukslast", sysChar:"Karakteristikk før distribusjon",
+    sysCapacity:"Tilgjengelig kapasitet (per driftsmodus)", sysCapNotGiven:"Ikke oppgitt – fylles inn under UCD → Forbruk og kapasitet når kunden har bekreftet", sysMaxLoad:"Maks samtidig forbrukslast", sysChar:"Karakteristikk før distribusjon",
     autoCalcBtn:"Beregn automatisk", autoCalcDone:"Foreslåtte verdier fylt inn – sjekk og trykk Lagre.",
     assignTags:"Tags i prosjektet", tagDupWarn:"Mulig duplikat — en annen tag har samme navn og leverandør. Behold den riktige og slett den andre.", tagDupShort:"mulig duplikat", pickTagFilterPh:"Søk på tag-nr eller navn …", pickTagNoName:"(uten navn)", pickTagInProject:"i prosjektet", pickTagNoLines:"ingen forbrukslinjer", noTagsAssigned:"Ingen tags lagt til ennå.", addTagsFromLibrary:"Legg til tags fra biblioteket",
     structPlacementLabel:"Plassering i produktstruktur:",
@@ -1046,7 +1046,7 @@ var T={
     datasheetPickTag:"Choose tag", datasheetChooseTag:"— Choose —",
     newProject:"New project", projectName:"Project name", customer:"Customer / end user", editProjectInfo:"Edit project name",
     emptyProjects:"No projects yet.", systemLevel:"System level (optional)",
-    sysCapacity:"Total system capacity", sysMaxLoad:"Max coincident consumer load", sysChar:"Characteristic prior to distribution",
+    sysCapacity:"Available capacity (per operating mode)", sysCapNotGiven:"Not stated – entered under UCD → Consumption and capacity once confirmed by the client", sysMaxLoad:"Max coincident consumer load", sysChar:"Characteristic prior to distribution",
     autoCalcBtn:"Auto-calculate", autoCalcDone:"Suggested values filled in — review and click Save.",
     assignTags:"Tags in project", tagDupWarn:"Possible duplicate — another tag has the same name and supplier. Keep the correct one and delete the other.", tagDupShort:"possible duplicate", pickTagFilterPh:"Search tag no. or name …", pickTagNoName:"(no name)", pickTagInProject:"in project", pickTagNoLines:"no consumption lines", noTagsAssigned:"No tags added yet.", addTagsFromLibrary:"Add tags from library",
     structPlacementLabel:"Placement in product structure:",
@@ -3739,7 +3739,7 @@ function regCfg(key){
     return {title:d.regUtilityRequirements,
       fields:[{k:"tagNo",label:d.colTag,type:"text"},{k:"parameter",label:d.uReqParameter,type:"text",hint:d.hintParameter},{k:"unit",label:d.colUnit,type:"text"},
         {k:"minimum",label:d.min,type:"text"},{k:"normal",label:d.normal,type:"text"},{k:"maximum",label:d.max,type:"text"},{k:"notes",label:d.regNotes,type:"text"}],
-      summary:function(row){return esc(row.tagNo)+" · "+esc(row.parameter)+": "+esc(row.minimum)+"/"+esc(row.normal)+"/"+esc(row.maximum)+" "+esc(row.unit);}};
+      summary:function(row){return esc(row.tagNo)+" · "+esc(row.parameter)+": "+esc(row.minimum)+"/"+esc(row.normal)+"/"+esc(row.maximum)+" "+esc(row.unit)+(row.notes?' <span class="muted">· '+esc(row.notes)+'</span>':'');}};
   }
   if(key==="dataQuality"){
     var DQ_STATUS=["verified","preliminary","assumed","tbc"];
@@ -7962,11 +7962,17 @@ function bindProjectEvents(){
     var p=findProject(autoCalcBtn.getAttribute("data-pid"));
     var d=t();
     var total=assemblySubtotal(p,state.tags);
-    var capParts=[];
-    if(total.elecAC)capParts.push("AC: "+fmtNum(total.elecAC)+" kVA");
-    if(total.elecDC)capParts.push("DC: "+fmtNum(total.elecDC)+" kW");
-    if(total.hyd)capParts.push((state.lang==="no"?"Hydraulikk: ":"Hydraulic: ")+fmtNum(total.hyd)+" "+total.hydUnit);
-    var capText=capParts.join(", ")||(state.lang==="no"?"Ingen forbruksdata registrert ennå.":"No consumption data registered yet.");
+    /* Kapasitet er det forsyningen kan levere (oppgitt i UCD → Forbruk og kapasitet), per driftsmodus.
+       Moduser summeres aldri – EOS-pumpe og hovedpumpe går ikke samtidig. */
+    var es=ucdEntriesForSum(p),capParts=[];
+    projectModeKeys(p).forEach(function(m){
+      var parts=[];
+      sumGroups(es,function(c){return effModeState(c,m);}).forEach(function(g){
+        var v=capGet(p,g.key,m);if(v!=="")parts.push(cGroupLabel(g.key).replace(/\s*\([^)]*\)$/,"")+" "+fmtNum(parseFloat(v)||0)+" "+capUnit(g.key));
+      });
+      if(parts.length)capParts.push(operatingModeLabel(m)+": "+parts.join(", "));
+    });
+    var capText=capParts.length?capParts.join(" · "):d.sysCapNotGiven;
 
     var maxAC=0,maxDC=0,maxHyd=0,maxHydUnit="",maxACg={};
     (p.loadCases||[]).forEach(function(lc){
@@ -9979,7 +9985,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-11-30.4";
+var APP_VERSION="2026-12-01.1";
 var appOutdated=false,appNewVersion="";
 function appVersionCheck(){
   if(!/^https?:/.test(location.protocol)||!window.fetch)return;
