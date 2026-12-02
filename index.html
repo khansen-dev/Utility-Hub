@@ -10518,14 +10518,21 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.14";
+var APP_VERSION="2026-12-02.90";
 var appOutdated=false,appNewVersion="";
+/* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
+function appVerCmp(a,b){
+  var pa=String(a).split("."),pb=String(b).split(".");
+  if(pa[0]!==pb[0])return pa[0]<pb[0]?-1:1;
+  var na=parseInt(pa[1]||"0",10)||0,nb=parseInt(pb[1]||"0",10)||0;
+  return na===nb?0:(na<nb?-1:1);
+}
 function appVersionCheck(){
   if(!/^https?:/.test(location.protocol)||!window.fetch)return;
   var base=location.href.split("#")[0].split("?")[0];
   fetch(base+"?vcheck="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(txt){
     var m=new RegExp("var APP_"+"VERSION=\"([^\"]+)\"").exec(txt||"");
-    if(!m||m[1]===APP_VERSION||m[1]<APP_VERSION)return;
+    if(!m||appVerCmp(m[1],APP_VERSION)<=0)return;
     appOutdated=true;appNewVersion=m[1];appShowUpdateBar();
   }).catch(function(){});
 }

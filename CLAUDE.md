@@ -5,7 +5,7 @@ Svar brukeren på norsk.
 
 ## Publisering
 - Endringer pushes rett til `main` etter testing (avtalt med Kenneth). GitHub Pages publiserer på ca. 1 min.
-- **Øk `APP_VERSION` i index.html ved hver publisering** (format `ÅÅÅÅ-MM-DD.n`). Ellers får ikke åpne enheter varsel om ny versjon, og gammel kode kan synke over ny.
+- **Øk `APP_VERSION` i index.html ved hver publisering** (format `ÅÅÅÅ-MM-DD.n`, n sammenlignes som tall; 2026-12-02 ble avsluttet på .90 for å nå eldre klienter som sammenlignet som tekst). Ellers får ikke åpne enheter varsel om ny versjon, og gammel kode kan synke over ny.
 - Commit-meldinger på norsk, korte og konkrete.
 
 ## Struktur
