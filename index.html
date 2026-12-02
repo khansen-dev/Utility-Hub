@@ -9183,7 +9183,7 @@ function buildDocxDoc(p,d){
   function heading(text,level){return new X.Paragraph({text:text,heading:level,spacing:{before:200,after:100}});}
   function labelValue(label,value){return para([txt(label+": ",{bold:true}),txt(value||"—")]);}
   function cellText(v){return new X.TableCell({children:[para(String(v==null?"":v))],margins:{top:60,bottom:60,left:80,right:80}});}
-  function headerCell(v){return new X.TableCell({shading:{fill:"EEF1F2"},children:[para([txt(v,{bold:true})])]},{margins:{top:60,bottom:60,left:80,right:80}});}
+  function headerCell(v){return new X.TableCell({shading:{fill:"EEF1F2",type:X.ShadingType.CLEAR,color:"auto"},children:[para([txt(v,{bold:true})])]},{margins:{top:60,bottom:60,left:80,right:80}});}
   function dataTable(headers,rows){
     var hdrRow=new X.TableRow({tableHeader:true,children:headers.map(headerCell)});
     var bodyRows=rows.map(function(r){return new X.TableRow({children:r.map(cellText)});});
@@ -9452,7 +9452,7 @@ function buildDatasheetDocxDoc(tag,d){
   function para(children,opts){opts=opts||{};if(typeof children==="string")children=[txt(children)];return new X.Paragraph(Object.assign({children:children},opts));}
   function heading(text,level){return new X.Paragraph({text:text,heading:level||X.HeadingLevel.HEADING_2,spacing:{before:200,after:100}});}
   function cellText(v){return new X.TableCell({children:[para(String(v==null?"":v))],margins:{top:60,bottom:60,left:80,right:80}});}
-  function labelCell(v){return new X.TableCell({shading:{fill:"EEF1F2"},children:[para([txt(v,{bold:true})])],margins:{top:60,bottom:60,left:80,right:80},width:{size:35,type:X.WidthType.PERCENTAGE}});}
+  function labelCell(v){return new X.TableCell({shading:{fill:"EEF1F2",type:X.ShadingType.CLEAR,color:"auto"},children:[para([txt(v,{bold:true})])],margins:{top:60,bottom:60,left:80,right:80},width:{size:35,type:X.WidthType.PERCENTAGE}});}
   function valueCell(v){return new X.TableCell({children:[para(String(v==null||v===""?"—":v))],margins:{top:60,bottom:60,left:80,right:80}});}
   function kvRow(label,value){return new X.TableRow({children:[labelCell(label),valueCell(value)]});}
   function kvTable(rows){return new X.Table({width:{size:100,type:X.WidthType.PERCENTAGE},rows:rows});}
@@ -9464,7 +9464,7 @@ function buildDatasheetDocxDoc(tag,d){
     return dataTable([d.connColConn,d.connColValue].concat(act.map(operatingModeLabel)),
       rows.map(function(c){return [name(c),c.description||"–"].concat(act.map(function(m){return (c.modes||[]).indexOf(m)>=0?"✓":"–";}));}));
   }
-  function headerCell(v){return new X.TableCell({shading:{fill:"E4F0FF"},children:[para([txt(v,{bold:true,color:"0052CC"})])],margins:{top:60,bottom:60,left:80,right:80}});}
+  function headerCell(v){return new X.TableCell({shading:{fill:"E4F0FF",type:X.ShadingType.CLEAR,color:"auto"},children:[para([txt(v,{bold:true,color:"0052CC"})])],margins:{top:60,bottom:60,left:80,right:80}});}
   function dataTable(headers,rows){
     var hdrRow=new X.TableRow({tableHeader:true,children:headers.map(headerCell)});
     var bodyRows=rows.map(function(r){return new X.TableRow({children:r.map(function(v){return cellText(v);})});});
@@ -10580,7 +10580,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.93";
+var APP_VERSION="2026-12-02.94";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
