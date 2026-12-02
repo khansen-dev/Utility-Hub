@@ -306,7 +306,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
@@ -8970,8 +8970,9 @@ function coverDocxChildren(X,p,docKey,def){
   var run=function(s,o){return new X.TextRun(Object.assign({text:String(s==null?"":s),font:F,size:16},o||{}));};
   var par=function(runs,o){return new X.Paragraph(Object.assign({children:runs,spacing:{before:0,after:0}},o||{}));};
   var cell=function(kids,o){o=o||{};return new X.TableCell(Object.assign({children:kids,margins:{top:30,bottom:30,left:70,right:70}},o));};
-  var W=function(pc){return {size:Math.round(pc*50),type:X.WidthType.PERCENTAGE};};
   var TW=9072; /* A4 minus 2,5 cm marger, som malen */
+  /* Cellebredder i twips (ikke prosent): Word bruker dem sammen med fast kolonnenett */
+  var W=function(pc){return {size:Math.round(pc/100*TW),type:X.WidthType.DXA};};
   var tbl=function(cols,rows){return new X.Table({width:{size:TW,type:X.WidthType.DXA},columnWidths:cols.map(function(pc){return Math.round(pc/100*TW);}),layout:X.TableLayoutType.FIXED,rows:rows});};
   var lv=function(label,val,vsize){return [par([run(label,{size:17})]),par([run(val,{size:vsize||16,bold:!!val})])];};
   var img=function(l,sz){
@@ -10579,7 +10580,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.92";
+var APP_VERSION="2026-12-02.93";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
