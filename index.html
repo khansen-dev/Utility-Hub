@@ -9538,7 +9538,7 @@ function bindDocumentEvents(){
   bindProjectImportEvents();
   var pCv=findProject(state.docProjectId);if(pCv)bindCoverSettings(pCv);
   var sel=document.getElementById("docProject");
-  if(sel)sel.onchange=function(){state.docProjectId=sel.value||null;renderDocument();};
+  if(sel)sel.onchange=function(){state.docProjectId=sel.value||null;saveView();renderDocument();};
 
   var saveInfoBtn=document.getElementById("saveDocInfo");
   if(saveInfoBtn)saveInfoBtn.onclick=function(){
@@ -9738,7 +9738,19 @@ function syncTopbarHeight(){
   }catch(e){}
 }
 
+/* Husk fane og valgt prosjekt/tag mellom innlastinger (per enhet – kun bekvemmelighet) */
+var VIEW_KEY="uh_view_v1";
+function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({tab:state.tab,docProjectId:state.docProjectId||null,dsTag:state.datasheetSelectedTagId||null}));}catch(e){}}
+function restoreView(){
+  try{
+    var v=JSON.parse(localStorage.getItem(VIEW_KEY)||"null");if(!v)return;
+    if(v.tab&&v.tab!=="admin"&&document.getElementById("tab-"+v.tab))state.tab=v.tab;
+    if(v.docProjectId&&findProject(v.docProjectId))state.docProjectId=v.docProjectId;
+    if(v.dsTag&&findTag(v.dsTag))state.datasheetSelectedTagId=v.dsTag;
+  }catch(e){}
+}
 function renderActiveTab(){
+  saveView();
   document.querySelectorAll(".panel").forEach(function(p){p.classList.remove("active");});
   document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.remove("active");});
   document.getElementById("tab-"+state.tab).classList.add("active");
@@ -9939,7 +9951,7 @@ function importProjectDataFile(file){
       state.deletedIds=Array.isArray(payload.deletedIds)?payload.deletedIds:[];
       state.editingTagId=null;state.addingLineForTag=null;state.editingLineFor=null;
       state.expandedProject=null;state.registerAdding=null;state.lcAdding=null;
-      state.docProjectId=state.projects.length?state.projects[0].id:null;
+      state.docProjectId=(state.docProjectId&&findProject(state.docProjectId))?state.docProjectId:(state.projects.length?state.projects[0].id:null);
       renderShell();renderActiveTab();
       toast(d.openDataSuccess);
     }catch(err){
@@ -10109,7 +10121,7 @@ function cloudLoad(){
     state.declarations=(priv&&Array.isArray(priv.declarations))?priv.declarations:[];
     state.editingTagId=null;state.addingLineForTag=null;state.editingLineFor=null;
     state.expandedProject=null;state.registerAdding=null;state.lcAdding=null;
-    state.docProjectId=state.projects.length?state.projects[0].id:null;
+    state.docProjectId=(state.docProjectId&&findProject(state.docProjectId))?state.docProjectId:(state.projects.length?state.projects[0].id:null);
     renderShell();renderActiveTab();
     adminLogEvent((fbUser?fbUser.email:"?")+" hentet fra sky");
     toast(t().cloudLoadDone);
@@ -10274,7 +10286,7 @@ function attemptFirebaseConnection(isRetry){
            lokalt (hvert 8. sekund) men ennå ikke skjøvet til sky — nøyaktig
            det som skjedde da et fullt utfylt produkt forsvant ved refresh. */
         mergeIncomingData(cloudPayload);
-        state.docProjectId=state.projects.length?state.projects[0].id:null;
+        state.docProjectId=(state.docProjectId&&findProject(state.docProjectId))?state.docProjectId:(state.projects.length?state.projects[0].id:null);
         adminLogEvent((user.email||user.uid)+" logget inn");
         renderShell();renderActiveTab();
       }).catch(function(err){
@@ -10417,7 +10429,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.5";
+var APP_VERSION="2026-12-02.6";
 var appOutdated=false,appNewVersion="";
 function appVersionCheck(){
   if(!/^https?:/.test(location.protocol)||!window.fetch)return;
@@ -10511,6 +10523,7 @@ try{
 }catch(err){}
 
 restoreFromLocalAutosave();
+restoreView();
 setInterval(autosaveToLocal,3000);
 setInterval(autoCloudPushIfChanged,15000);
 setInterval(autoCloudPull,45000);
