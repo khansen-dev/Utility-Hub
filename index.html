@@ -6061,9 +6061,11 @@ function consumerCalc(c){
     else if(IsDol!==null){Is=IsDol;basis="dol";}
     if(Is!==null){var sS=(U!==null&&ph)?cS(U,Is,ph):null,spf=sm==="vfd"?null:cNum(c.startPf);r.start={i:Is,s:sS,p:(sS!==null&&spf!==null)?sS*spf:null,method:sm,basis:basis,dolI:IsDol};}
   } else {
-    if(I===null&&pnKW!==null&&U!==null&&c.kind==="heater")I=pnKW*1000/((ph==="3"?Math.sqrt(3):1)*U);
+    /* Varmer og annen elektrisk last oppgitt i effekt: S = P / cos φ (cos φ 1 når den ikke er oppgitt – små laster) */
+    var lpf=cNum(c.pf);if(lpf===null||lpf<=0||lpf>1)lpf=1;
+    if(I===null&&pnKW!==null&&U!==null&&(c.kind==="heater"||c.kind==="resistive"))I=pnKW*1000/((ph==="3"?Math.sqrt(3):1)*U*lpf);
     if(I!==null&&U!==null&&ph)r.run.s=cS(U,I,ph);
-    if(c.kind==="heater"&&pnKW!==null){r.run.p=pnKW;if(r.run.s===null)r.run.s=pnKW;}
+    if((c.kind==="heater"||c.kind==="resistive")&&pnKW!==null){r.run.p=pnKW;if(r.run.s===null)r.run.s=pnKW/lpf;}
     else if(pnKW!==null)r.run.p=pnKW;
     r.run.i=I;
     if(r.run.s!==null||r.run.p!==null)r.run.src="B";
@@ -6225,7 +6227,6 @@ function normalizeImportConsumer(raw,ctx){
   var pu=str("pnUnit")||(/\bk?w\b/i.exec(pnRaw)||[""])[0];
   c.pnUnit=/^w$/i.test(pu.trim())?"W":"kW";
   ["ratedA","pf","eff","isIn","startA","startPf","startLimit","maxA","maxW","min","normal","max"].forEach(function(k){c[k]=cImpNum(src[k],info,t()["cf_"+k]||k);});
-  if(c.status!=="E"&&src.status!==undefined){c.estAccepted="";c.estReason="";}
   if(c.eff&&parseFloat(c.eff)<=1.5)c.eff=String(Math.round(parseFloat(c.eff)*1000)/10);
   c.unit=str("unit");
   if(c.unit&&UNITS.indexOf(c.unit)<0){var u=UNITS.find(function(x){return x.toLowerCase()===c.unit.toLowerCase();});if(u)c.unit=u;else warn.push(t().cImpUnknownUnit+': "'+c.unit+'"');}
@@ -6233,6 +6234,7 @@ function normalizeImportConsumer(raw,ctx){
   c.startMethod=cImpStart(str("startMethod"),warn);
   c.heaterFor=str("heaterFor");  /* ID, løses opp ved import */
   c.status=cImpStatus(str("status"),warn);
+  if(c.status!=="E"&&src.status!==undefined){c.estAccepted="";c.estReason="";} /* aksept gjelder bare estimater */
   c.kind=cImpKind(str("kind"),c,warn);
   if(c.kind==="dc"){c.acdc="dc";c.phases="";c.freq="";}
   /* moduser */
@@ -10023,7 +10025,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.2";
+var APP_VERSION="2026-12-02.3";
 var appOutdated=false,appNewVersion="";
 function appVersionCheck(){
   if(!/^https?:/.test(location.protocol)||!window.fetch)return;
