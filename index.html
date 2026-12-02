@@ -3690,6 +3690,19 @@ function contIntSelectOptions(selected){return selectOptions(CONTINT,contIntLabe
 var REG_STATUS=["open","closed"];
 var REG_CATS=["datasheet","drawing","sld","hydraulicDiagram","designBasis","vendorDoc","other"];
 
+/* Initialer for personer i revisjoner: "Kenneth Hansen" → "KH". Korte verdier uten mellomrom (allerede initialer) beholdes. */
+function personInitials(v){
+  var s=String(v||"").trim();if(!s)return "";
+  if(!/\s/.test(s)&&s.length<=5)return s.toUpperCase();
+  return s.split(/[\s\-]+/).filter(Boolean).map(function(w){return w.charAt(0).toUpperCase();}).join("");
+}
+var REV_PERSON_FIELDS=["preparedBy","checkedBy","approvedBy"];
+function regDocValue(key,f,row){
+  var v=row[f.k]||"";
+  if(f.type==="select")v=f.optLabel(v);
+  if(key==="revisions"&&REV_PERSON_FIELDS.indexOf(f.k)>=0)v=personInitials(v);
+  return v;
+}
 function regCfg(key){
   var d=t();
   if(key==="assumptions"||key==="openItems"){
@@ -3933,8 +3946,7 @@ function registersDocHtml(p,d){
       html+='<table class="doc" style="font-size:9px"><thead><tr>'+cfg.fields.map(function(f){return '<th>'+f.label+'</th>';}).join("")+'</tr></thead><tbody>';
       rows.forEach(function(row){
         html+='<tr'+(cfg.closable&&row.status==="closed"?' style="color:#5C6B77"':'')+'>'+cfg.fields.map(function(f){
-          var v=row[f.k]||"";
-          if(f.type==="select")v=f.optLabel(v);
+          var v=regDocValue(key,f,row);
           return '<td>'+esc(v)+'</td>';
         }).join("")+'</tr>';
       });
@@ -8817,6 +8829,7 @@ function coverDocData(p,docKey,def){
   var rows=(def.revRows||[]).map(function(x){return x.slice();});
   if(rows.length){var last=rows[rows.length-1];
     if(o.revDesc)last[2]=o.revDesc;if(o.execBy)last[3]=o.execBy;if(o.checkedBy)last[4]=o.checkedBy;if(o.approvedBy)last[5]=o.approvedBy;}
+  rows.forEach(function(x){for(var j=3;j<=5;j++)x[j]=personInitials(x[j]);});
   r.revRows=rows.slice(-COVER_REV_ROWS);
   r.supplierLogo=coverLogo(cv.supplierLogoId)||(p.logoDataUrl?{data:p.logoDataUrl}:null);
   r.customerLogos=(cv.customerLogoIds||[]).map(coverLogo).filter(Boolean);
@@ -9131,7 +9144,7 @@ function buildDocxDoc(p,d){
     children.push(heading(cfg.title,X.HeadingLevel.HEADING_2));
     if(rows.length===0){children.push(new X.Paragraph({children:[new X.TextRun({text:d.regEmptyDoc,italics:true,size:18})]}));return;}
     var headers=cfg.fields.map(function(f){return f.label;});
-    var dataRows=rows.map(function(row){return cfg.fields.map(function(f){var v=row[f.k]||"";return f.type==="select"?f.optLabel(v):v;});});
+    var dataRows=rows.map(function(row){return cfg.fields.map(function(f){return regDocValue(key,f,row);});});
     children.push(dataTable(headers,dataRows));
   });
 
@@ -9696,7 +9709,7 @@ function bindDocumentEvents(){
       var rows=regRowsOrdered(key,p[key]);
       if(rows.length===0)return;
       var headers=cfg.fields.map(function(f){return f.label;});
-      var dataRows=rows.map(function(row){return cfg.fields.map(function(f){var v=row[f.k]||"";return f.type==="select"?f.optLabel(v):v;});});
+      var dataRows=rows.map(function(row){return cfg.fields.map(function(f){return regDocValue(key,f,row);});});
       addSheet(cfg.title,[headers].concat(dataRows));
     });
 
@@ -10438,7 +10451,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.7";
+var APP_VERSION="2026-12-02.8";
 var appOutdated=false,appNewVersion="";
 function appVersionCheck(){
   if(!/^https?:/.test(location.protocol)||!window.fetch)return;
