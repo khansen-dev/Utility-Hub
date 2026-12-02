@@ -295,6 +295,7 @@
       </div>
     </div>
     <a id="btnSupport" class="secondary" style="display:inline-block;text-decoration:none;margin-top:14px;cursor:pointer">💬 <span id="supportLabel"></span></a>
+    <div id="appVersionLine" class="muted" style="font-size:11px;margin-top:8px"></div>
     <div class="footer-disclaimer" id="footerDisclaimer" style="display:none">
       <a id="footerEmail" href="mailto:horgen.kenneth@gmail.com">horgen.kenneth@gmail.com</a>
       <p id="footerDisclaimerText"></p>
@@ -642,7 +643,7 @@ var T={
     forgotPasswordSent:"E-post for tilbakestilling av passord er sendt.", forgotPasswordError:"Kunne ikke sende e-post for tilbakestilling.",
     connLocal:"Lokal modus", connLocalError:"Lokal modus (Firebase feilet)", connCloud:"☁ Tilkoblet", btnLogout:"Logg ut",
     fvData:"UCD, Datablad og DoC", fvCalc:"Automatiske beregninger", fvTrace:"Struktur og sporbarhet", fvTrust:"Kvalitet og tillit",
-    supportLabel:"Support", footerDisclaimerText:"Utility Hub er et personlig utviklet verktøy og ikke et offisielt eller kvalitetssikret system. Det erstatter ikke faglig eller juridisk vurdering — engineeringdata, beregninger og load cases må kvalitetssikres av ansvarlig fagperson før de brukes i leveransedokumentasjon. Bruk er på eget ansvar.",
+    supportLabel:"Support", appVersionLabel:"Versjon", appCheckUpdate:"Se etter oppdatering", appChecking:"Sjekker …", appIsLatest:"Du har nyeste versjon ({v})", appNewFound:"Ny versjon {v} – trykk «Oppdater nå» nederst", appCheckFailed:"Kunne ikke sjekke – er du på nett?", footerDisclaimerText:"Utility Hub er et personlig utviklet verktøy og ikke et offisielt eller kvalitetssikret system. Det erstatter ikke faglig eller juridisk vurdering — engineeringdata, beregninger og load cases må kvalitetssikres av ansvarlig fagperson før de brukes i leveransedokumentasjon. Bruk er på eget ansvar.",
     footerCopyright:"© 2026 Kenneth Hansen. Alle rettigheter forbeholdt.",
     physEnvTitle:"Fysiske data / miljøkrav", weight:"Vekt", dimensions:"Dimensjoner (LxBxH)",
     connectionsElec:"Tilkoblinger — Elektrisk", connectionsHyd:"Tilkoblinger — Hydraulisk", materials:"Materialer", certifications:"Sertifiseringer", dsCertServiceTitle:"Sertifisering, service og levetid",
@@ -1096,7 +1097,7 @@ var T={
     forgotPasswordSent:"Password reset email sent.", forgotPasswordError:"Could not send reset email.",
     connLocal:"Local mode", connLocalError:"Local mode (Firebase failed)", connCloud:"☁ Connected", btnLogout:"Log out",
     fvData:"UCD, Datasheets & DoC", fvCalc:"Automatic Calculations", fvTrace:"Structure & Traceability", fvTrust:"Quality & Trust",
-    supportLabel:"Support", footerDisclaimerText:"Utility Hub is a personal tool and not an official or quality-assured system. It does not replace professional or legal assessment — engineering data, calculations, and load cases must be quality-checked by a responsible professional before being used in delivery documentation. Use is at your own risk.",
+    supportLabel:"Support", appVersionLabel:"Version", appCheckUpdate:"Check for update", appChecking:"Checking …", appIsLatest:"You have the latest version ({v})", appNewFound:"New version {v} – tap «Update now» at the bottom", appCheckFailed:"Could not check – are you online?", footerDisclaimerText:"Utility Hub is a personal tool and not an official or quality-assured system. It does not replace professional or legal assessment — engineering data, calculations, and load cases must be quality-checked by a responsible professional before being used in delivery documentation. Use is at your own risk.",
     footerCopyright:"© 2026 Kenneth Hansen. All rights reserved.",
     physEnvTitle:"Physical data / environmental requirements", weight:"Weight", dimensions:"Dimensions (LxWxH)",
     connectionsElec:"Connections — Electrical", connectionsHyd:"Connections — Hydraulic", materials:"Materials", certifications:"Certifications", dsCertServiceTitle:"Certification, service and lifetime",
@@ -9803,6 +9804,7 @@ function renderShell(){
   document.getElementById("fvTrace").textContent=d.fvTrace;
   document.getElementById("fvTrust").textContent=d.fvTrust;
   document.getElementById("supportLabel").textContent=d.supportLabel;
+  renderVersionLine();
   document.getElementById("btnSupport").onclick=function(){
     var box=document.getElementById("footerDisclaimer");
     box.style.display=(box.style.display==="none")?"block":"none";
@@ -10518,7 +10520,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.90";
+var APP_VERSION="2026-12-02.91";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
@@ -10527,14 +10529,30 @@ function appVerCmp(a,b){
   var na=parseInt(pa[1]||"0",10)||0,nb=parseInt(pb[1]||"0",10)||0;
   return na===nb?0:(na<nb?-1:1);
 }
-function appVersionCheck(){
-  if(!/^https?:/.test(location.protocol)||!window.fetch)return;
+function appVersionCheck(cb){
+  cb=typeof cb==="function"?cb:function(){};
+  if(!/^https?:/.test(location.protocol)||!window.fetch){cb("offline");return;}
   var base=location.href.split("#")[0].split("?")[0];
   fetch(base+"?vcheck="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(txt){
     var m=new RegExp("var APP_"+"VERSION=\"([^\"]+)\"").exec(txt||"");
-    if(!m||appVerCmp(m[1],APP_VERSION)<=0)return;
-    appOutdated=true;appNewVersion=m[1];appShowUpdateBar();
-  }).catch(function(){});
+    if(!m){cb("error");return;}
+    if(appVerCmp(m[1],APP_VERSION)<=0){cb("latest",m[1]);return;}
+    appOutdated=true;appNewVersion=m[1];appShowUpdateBar();cb("newer",m[1]);
+  }).catch(function(){cb("error");});
+}
+function renderVersionLine(){
+  var el=document.getElementById("appVersionLine");if(!el)return;
+  var d=t();
+  el.innerHTML=esc(d.appVersionLabel)+' '+esc(APP_VERSION)+' · <a href="#" id="btnCheckUpdate">'+esc(d.appCheckUpdate)+'</a>';
+  var b=document.getElementById("btnCheckUpdate");
+  if(b)b.onclick=function(e){e.preventDefault();b.textContent=t().appChecking;
+    appVersionCheck(function(res,v){
+      renderVersionLine();
+      if(res==="latest")toast(t().appIsLatest.replace("{v}",APP_VERSION));
+      else if(res==="newer")toast(t().appNewFound.replace("{v}",v));
+      else toast(t().appCheckFailed);
+    });
+  };
 }
 function appShowUpdateBar(){
   if(document.getElementById("appUpdateBar"))return;
