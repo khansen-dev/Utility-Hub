@@ -766,7 +766,7 @@ var T={
     regCapacitySummary:"Kapasitetssammendrag", capAvailable:"Tilgjengelig kapasitet", capDemand:"Maks samtidig behov",
     capMargin:"Margin", capNoData:"Ingen forbrukslinjer matcher denne utility-typen ennå",
     regTraceability:"Sporbarhet", traceText:"Hver forbruksverdi kan spores: Prosjekt → Assembly → Tag → Forbrukslinje → Kilde (spesifikasjon/databladref. på taggen, og beregningsformel der aktuelt).",
-    docPurpose:"Formål", docDescription:"Beskrivelse", docSupplier:"Leverandør",
+    docPurpose:"Formål", docLangLabel:"Dokumentspråk", docLangHint:"Språket UCD-dokumentet (forhåndsvisning, PDF, Word, Excel) lages på. Uavhengig av språket i appen. Tekst du har skrevet selv blir ikke oversatt.", docDescription:"Beskrivelse", docSupplier:"Leverandør",
     docLogo:"Firmalogo", docLogoUpload:"Last opp logo", docLogoRemove:"Fjern logo",
     docLogoDrop:"Dra og slipp et bilde her, eller trykk for å velge fil",
     regDefinitions:"Definisjoner og roller", defUtility:"Utility", defUtilityText:"En forsyningstjeneste eller ressurs (elektrisk kraft, hydraulikk, trykkluft, kjølevann osv.) som leveres til én eller flere forbrukere.",
@@ -1220,7 +1220,7 @@ var T={
     regCapacitySummary:"Utility Capacity Summary", capAvailable:"Available Capacity", capDemand:"Max Coincident Demand",
     capMargin:"Margin", capNoData:"No consumption lines match this utility type yet",
     regTraceability:"Traceability", traceText:"Every consumption value is traceable: Project → Assembly → Tag → Consumption line → Source (specification/data sheet reference on the tag, and the calculation formula where applicable).",
-    docPurpose:"Purpose", docDescription:"Description", docSupplier:"Supplier",
+    docPurpose:"Purpose", docLangLabel:"Document language", docLangHint:"The language the UCD document (preview, PDF, Word, Excel) is produced in. Independent of the app language. Text you have typed yourself is not translated.", docDescription:"Description", docSupplier:"Supplier",
     docLogo:"Company logo", docLogoUpload:"Upload logo", docLogoRemove:"Remove logo",
     docLogoDrop:"Drag and drop an image here, or click to choose a file",
     regDefinitions:"Definitions and Roles", defUtility:"Utility", defUtilityText:"A supply service or resource (electrical power, hydraulics, compressed air, cooling water, etc.) delivered to one or more consumers.",
@@ -5866,10 +5866,13 @@ function nextConsumerCode(tag){
   return "K-"+String(n+1).padStart(2,"0");
 }
 var NUM_DEC=","; /* UI: komma. Dokumenter (alltid engelsk): punktum – se withDocNum */
-/* UCD-dokumentet er alltid på engelsk med desimalpunktum, uansett språk i appen */
+/* UCD-dokumentets språk velges per prosjekt (standard engelsk), uavhengig av språket i appen.
+   Engelsk: desimalpunktum. Norsk: desimalkomma. */
+function docLangOf(p){return p&&p.docLang==="no"?"no":"en";}
 function withDocNum(fn){return function(){
-  var prev=NUM_DEC,lang=state.lang,args=Array.prototype.slice.call(arguments).map(function(a){return a===T.no?T.en:a;});
-  NUM_DEC=".";state.lang="en";
+  var a0=arguments[0],p=(state.projects||[]).indexOf(a0)>=0?a0:findProject(state.docProjectId);
+  var dl=docLangOf(p),prev=NUM_DEC,lang=state.lang,args=Array.prototype.slice.call(arguments).map(function(a){return (a===T.no||a===T.en)?T[dl]:a;});
+  NUM_DEC=dl==="no"?",":".";state.lang=dl;
   try{return fn.apply(this,args);}finally{NUM_DEC=prev;state.lang=lang;}};}
 function fmtC(v){return String(v).replace(".",NUM_DEC);}
 function consumerKeyData(c){
@@ -8244,8 +8247,8 @@ function bindProjectEvents(){
   var autoCalcBtn=document.getElementById("autoCalcSysFields");
   if(autoCalcBtn)autoCalcBtn.onclick=function(){
     var p=findProject(autoCalcBtn.getAttribute("data-pid"));
-    /* Tekstene havner i dokumentet, som alltid er på engelsk */
-    var uiLang=state.lang;state.lang="en";
+    /* Tekstene havner i dokumentet, og skrives på dokumentets språk */
+    var uiLang=state.lang;state.lang=docLangOf(p);
     try{
     var d=t();
     var total=assemblySubtotal(p,state.tags);
@@ -8272,14 +8275,14 @@ function bindProjectEvents(){
     var maxParts=[];
     if(maxAC)maxParts.push("AC "+lcAcText({elecAC:maxAC,acGroups:maxACg}));
     if(maxDC)maxParts.push("DC: "+fmtNum(maxDC)+" kW");
-    if(maxHyd)maxParts.push("Hydraulic: "+fmtNum(maxHyd)+" "+maxHydUnit);
-    var maxText=maxParts.length?"Highest across load-case scenarios – "+maxParts.join(", "):(state.lang==="no"?"Ingen load cases definert ennå.":"No load cases defined yet.");
+    if(maxHyd)maxParts.push((state.lang==="no"?"Hydraulikk: ":"Hydraulic: ")+fmtNum(maxHyd)+" "+maxHydUnit);
+    var maxText=maxParts.length?(state.lang==="no"?"Høyeste av lastcase-scenarioene – ":"Highest across load-case scenarios – ")+maxParts.join(", "):(state.lang==="no"?"Ingen load cases definert ennå.":"No load cases defined yet.");
 
     var charParts=[];
     if(total.elecAC)charParts.push("AC");
     if(total.elecDC)charParts.push("DC");
-    if(total.hyd)charParts.push("hydraulic");
-    var charText=charParts.length?"Mixed supply: "+charParts.join(" + "):"";
+    if(total.hyd)charParts.push(state.lang==="no"?"hydraulikk":"hydraulic");
+    var charText=charParts.length?(state.lang==="no"?"Blandet forsyning: ":"Mixed supply: ")+charParts.join(" + "):"";
     }finally{state.lang=uiLang;}
 
     document.getElementById("fp_sysCap").value=capText;
@@ -8740,7 +8743,7 @@ function docStructureNodeHtml(p,d,parentId,depth){
     var subParts=[];
     if(sub.elecAC)subParts.push("AC "+lcAcText(sub));
     if(sub.elecDC)subParts.push("DC: "+fmtNum(sub.elecDC)+" kW");
-    if(sub.hyd)subParts.push("Hydraulic: "+fmtNum(sub.hyd)+" "+sub.hydUnit);
+    if(sub.hyd)subParts.push((state.lang==="no"?"Hydraulikk: ":"Hydraulic: ")+fmtNum(sub.hyd)+" "+sub.hydUnit);
     if(subParts.length)html+='<div class="muted" style="padding-left:'+(depth*14+14)+'px;margin-top:2px">'+t().cTreeSumLabel+': '+subParts.join(" · ")+'</div>';
     html+=docStructureNodeHtml(p,d,node.id,depth+1);
   });
@@ -8843,7 +8846,7 @@ function docBodyHtml_(p,d){
       var subParts=[];
       if(sub.elecAC)subParts.push("AC "+lcAcText(sub));
       if(sub.elecDC)subParts.push("DC: "+fmtNum(sub.elecDC)+" kW");
-      if(sub.hyd)subParts.push("Hydraulic: "+fmtNum(sub.hyd)+" "+sub.hydUnit);
+      if(sub.hyd)subParts.push((state.lang==="no"?"Hydraulikk: ":"Hydraulic: ")+fmtNum(sub.hyd)+" "+sub.hydUnit);
       if(subParts.length)html+='<div class="muted" style="padding-left:14px;margin-top:2px">Σ '+subParts.join(" · ")+'</div>';
     });
     html+='</div>';
@@ -9710,6 +9713,7 @@ function renderDocument(){
     '<div class="dropzone" id="logoDropzone">'+d.docLogoDrop+'<input type="file" id="fd_logo" accept="image/*"></div>'+
     '<div class="grid2"><div><label>'+d.companyName+'</label><input id="fd_company" value="'+esc(p.companyName||"")+'"></div>'+
     '<div><label>'+d.docSupplier+'</label><input id="fd_supplier" value="'+esc(p.supplier||"")+'"></div></div>'+
+    '<label>'+d.docLangLabel+'</label><select id="fd_docLang" style="max-width:200px"><option value="en"'+(docLangOf(p)==="en"?" selected":"")+'>English</option><option value="no"'+(docLangOf(p)==="no"?" selected":"")+'>Norsk</option></select>'+fieldHint(d.docLangHint)+
     '<label>'+d.docPurpose+'</label><textarea id="fd_purpose" rows="2">'+esc(p.purpose||"")+'</textarea>'+
     fieldHint(d.hintPurpose)+
     '<label>'+d.docDescription+'</label><textarea id="fd_description" rows="2">'+esc(p.description||"")+'</textarea>'+
@@ -9767,7 +9771,7 @@ function bindDocumentEvents(){
   if(saveInfoBtn)saveInfoBtn.onclick=function(){
     var p=findProject(state.docProjectId);
     p.companyName=val("fd_company");p.docNo=val("fd_docNo");p.revision=val("fd_rev");p.docDate=val("fd_date");p.preparedBy=val("fd_prep");
-    p.supplier=val("fd_supplier");p.purpose=val("fd_purpose");p.description=val("fd_description");p.serialNumber=val("fd_serial");
+    p.supplier=val("fd_supplier");p.purpose=val("fd_purpose");var dlEl=document.getElementById("fd_docLang");if(dlEl)p.docLang=dlEl.value==="no"?"no":"en";p.description=val("fd_description");p.serialNumber=val("fd_serial");
     toast(t().saved);
     renderDocument();
   };
@@ -9854,7 +9858,7 @@ function bindDocumentEvents(){
   });
 
   var xlsBtn=document.getElementById("btnExportExcel");
-  if(xlsBtn)xlsBtn.onclick=revGate(function(){var uiLang=state.lang;NUM_DEC=".";state.lang="en";var d=T.en;try{
+  if(xlsBtn)xlsBtn.onclick=revGate(function(){var uiLang=state.lang,dl=docLangOf(findProject(state.docProjectId));NUM_DEC=dl==="no"?",":".";state.lang=dl;try{
     var d=t();
     var p=findProject(state.docProjectId);
     if(!p)return;
@@ -9864,7 +9868,7 @@ function bindDocumentEvents(){
       XLSX.utils.book_append_sheet(wb,ws,name.substring(0,31));
     }
 
-    addSheet("Document info",[
+    addSheet(state.lang==="no"?"Dokumentinfo":"Document info",[
       [d.companyName,p.companyName||""],
       [d.docNo,p.docNo||""],[d.revision,p.revision||""],[d.docDate,dmy(p.docDate)],[d.preparedBy,p.preparedBy||""],
       [d.docSupplier,p.supplier||""],[d.docPurpose,p.purpose||""],[d.docDescription,p.description||""],
@@ -10653,7 +10657,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-11.5";
+var APP_VERSION="2026-12-11.6";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
