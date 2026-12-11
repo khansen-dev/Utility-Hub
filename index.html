@@ -3509,7 +3509,7 @@ var state={
        {id:uid(),description:"Bekreft om kran EOS og HPU EOS kan opptre samtidig.",discipline:"Elektro",status:"open"}
      ],
      references:[{id:uid(),category:"vendorDoc",description:"PK41002MD produktdatablad",notes:""}],
-     revisions:[{id:uid(),revision:"A",date:"",description:"Første utgivelse",preparedBy:"Kenneth Hansen",checkedBy:"",approvedBy:""}],
+     revisions:[{id:uid(),revision:"A",date:"",description:"Issued For Project Acceptance",preparedBy:"Kenneth Hansen",checkedBy:"",approvedBy:""}],
      utilityRegister:[
        {id:uid(),utilId:"U-01",utilName:"elecAC",medium:"230/440V AC / 50Hz",capacityUnit:"kVA",distLevel:"MCC",availCap:"",remarks:""},
        {id:uid(),utilId:"U-02",utilName:"elecDC",medium:"24V DC",capacityUnit:"VA",distLevel:"Control panel",availCap:"",remarks:""},
@@ -3738,7 +3738,7 @@ function revGate(run){
       '<div class="muted" style="font-size:12px;margin-bottom:8px">'+(last?d.revDlgLast.replace("{r}",esc(last.revision||"–")).replace("{d}",esc(last.date||"–")):d.revDlgNone)+
         (same?'<br><b>'+d.revDlgSame+'</b>':(last?'<br>'+d.revDlgChanged:''))+'</div>'+
       '<div class="grid2">'+f("rv_rev",d.regRevision,nextRev)+f("rv_date",d.docDate,revTodayIso(),"date")+'</div>'+
-      f("rv_desc",d.regDescription,last?last.description:"Issued For Project Acceptance")+
+      f("rv_desc",d.regDescription,last&&last.description&&!REV_LEGACY_DESC.test(last.description)?last.description:"Issued For Project Acceptance")+
       '<div class="grid2">'+f("rv_prep","Exec. By",personInitials(p.preparedBy||(last&&last.preparedBy)||""))+f("rv_chk","Checked By","")+'</div>'+f("rv_appr","Appr. By","")+
       '<div class="muted" style="font-size:11px;margin-top:6px">'+d.revDlgHint+'</div>'+
       '<div class="formbtns" style="flex-wrap:wrap;gap:6px">'+
@@ -3924,7 +3924,7 @@ function renderRegisterCard(p,key){
   if(state.registerAdding===key+"|"+p.id){
     var defaults=null;
     if(key==="revisions"){
-      defaults={revision:p.revision||"",date:p.docDate||"",description:"",preparedBy:p.preparedBy||"",checkedBy:"",approvedBy:""};
+      defaults={revision:p.revision||"",date:p.docDate||"",description:"Issued For Project Acceptance",preparedBy:p.preparedBy||"",checkedBy:"",approvedBy:""};
     }
     html+='<div class="formbox">'+registerFieldsHtml(cfg,defaults)+
       '<div class="formbtns"><button class="primary" data-regSave="'+key+'|'+p.id+'|">'+d.save+'</button><button class="secondary" data-regCancel="1">'+d.cancel+'</button></div></div>';
@@ -6047,7 +6047,10 @@ function migrateLinesToConsumers(tag){
   tag.consumersMigrated=true;
   return lines.length>0;
 }
-function migrateAllConsumers(){var ch=false;(state.tags||[]).forEach(function(tg){if(migrateLinesToConsumers(tg))ch=true;});return ch;}
+/* Dokumentasjonen er alltid på engelsk: gammel norsk standardtekst i revisjonsloggen byttes ut */
+var REV_LEGACY_DESC=/^\s*første utgivelse\s*$/i;
+function migrateRevisionTexts(){var ch=false;(state.projects||[]).forEach(function(p){(p.revisions||[]).forEach(function(r){if(r&&REV_LEGACY_DESC.test(r.description||"")){r.description="Issued For Project Acceptance";ch=true;}});});return ch;}
+function migrateAllConsumers(){var ch=migrateRevisionTexts();(state.tags||[]).forEach(function(tg){if(migrateLinesToConsumers(tg))ch=true;});return ch;}
 function bindConsumerEvents(){
   document.querySelectorAll("[data-cAdd]").forEach(function(b){b.onclick=function(){state.consumerEdit={tagId:b.getAttribute("data-cAdd"),id:""};renderLibrary();
     var f=document.getElementById("consumerForm");if(f)f.scrollIntoView({block:"nearest"});};});
@@ -9623,6 +9626,7 @@ function collapsibleCard(key,title,innerHtml,extraClass){
 
 function renderDocument(){
   var d=t();
+  if(migrateRevisionTexts()){try{autosaveToLocal();}catch(e){}}
   var html=onboardingTipHtml("ucd",d);
   html+='<div class="card"><label>'+d.selectProject+'</label><select id="docProject">';
   html+='<option value="">--</option>';
@@ -10595,7 +10599,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-02.95";
+var APP_VERSION="2026-12-11.1";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
