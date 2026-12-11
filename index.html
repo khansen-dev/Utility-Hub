@@ -3698,9 +3698,12 @@ function personInitials(v){
   return s.split(/[\s\-]+/).filter(Boolean).map(function(w){return w.charAt(0).toUpperCase();}).join("");
 }
 var REV_PERSON_FIELDS=["preparedBy","checkedBy","approvedBy"];
+/* Datoer lagres som ÅÅÅÅ-MM-DD (datofeltene krever det), men vises alltid som dd.mm.åååå */
+function dmy(v){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||"").trim());return m?m[3]+"."+m[2]+"."+m[1]:(v||"");}
 function regDocValue(key,f,row){
   var v=row[f.k]||"";
   if(f.type==="select")v=f.optLabel(v);
+  if(f.type==="date")v=dmy(v);
   if(key==="revisions"&&REV_PERSON_FIELDS.indexOf(f.k)>=0)v=personInitials(v);
   return v;
 }
@@ -3739,7 +3742,7 @@ function revGate(run){
     var pre=findRev(nextRev);
     dlg.innerHTML='<div class="card" style="max-width:440px;width:100%;margin:0;max-height:90vh;overflow:auto">'+
       '<div style="font-weight:700;font-size:15px;margin-bottom:4px">'+d.revDlgTitle+'</div>'+
-      '<div class="muted" style="font-size:12px;margin-bottom:8px">'+(last?d.revDlgLast.replace("{r}",esc(last.revision||"–")).replace("{d}",esc(last.date||"–")):d.revDlgNone)+
+      '<div class="muted" style="font-size:12px;margin-bottom:8px">'+(last?d.revDlgLast.replace("{r}",esc(last.revision||"–")).replace("{d}",esc(dmy(last.date)||"–")):d.revDlgNone)+
         (same?'<br><b>'+d.revDlgSame+'</b>':(last?'<br>'+d.revDlgChanged:''))+'</div>'+
       '<div class="grid2">'+f("rv_rev",d.regRevision,nextRev)+f("rv_date",d.docDate,revTodayIso(),"date")+'</div>'+
       f("rv_desc",d.regDescription,last&&last.description&&!REV_LEGACY_DESC.test(last.description)?last.description:"Issued For Project Acceptance")+
@@ -3800,7 +3803,7 @@ function regCfg(key){
     return {title:d.regRevisions,
       fields:[{k:"revision",label:d.regRevision,type:"text"},{k:"date",label:d.docDate,type:"date"},{k:"description",label:d.regDescription,type:"text"},
         {k:"preparedBy",label:d.preparedBy,type:"text"},{k:"checkedBy",label:d.regCheckedBy,type:"text"},{k:"approvedBy",label:d.regApprovedBy,type:"text"}],
-      summary:function(row){return esc(row.revision)+" · "+esc(row.date)+" · "+esc(row.description)+" · "+esc(row.preparedBy);}};
+      summary:function(row){return esc(row.revision)+" · "+esc(dmy(row.date))+" · "+esc(row.description)+" · "+esc(row.preparedBy);}};
   }
   if(key==="utilityRegister"){
     var UTIL_TYPES=["elecDC","elecAC","hydOil","coolWater","instrAir","nitrogen","other"];
@@ -4131,7 +4134,7 @@ function renderDocDeclarationHtml(decl,lang){
   var mfgPossessive=mfgName?esc(mfgName)+(/s$/i.test(mfgName)?"'":"s"):d.docDisclaimerMfgFallback;
   html+='<div style="font-size:10px;color:#9ca3af;margin:10px 0;line-height:1.4">'+d.docDisclaimer+'</div>';
   html+='<div style="font-size:10px;color:#9ca3af;margin:10px 0;line-height:1.4;border-top:1px dashed #D8DEE2;padding-top:8px">'+d.docAsDeliveredDisclaimer1+' '+mfgPossessive+' '+d.docAsDeliveredDisclaimer2+'</div>';
-  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><div><div style="font-size:11px;color:#9ca3af">'+esc(decl.place||"Bergen")+', '+esc(decl.date)+'</div><div style="margin-top:14px;font-size:12px">'+(esc(decl.signatoryName)||"—")+'</div><div style="font-size:11px;color:#6b7280">'+(esc(decl.signatoryRole)||"—")+'</div></div><div style="width:120px;border-top:1px solid #9ca3af"></div></div>';
+  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><div><div style="font-size:11px;color:#9ca3af">'+esc(decl.place||"Bergen")+', '+esc(dmy(decl.date))+'</div><div style="margin-top:14px;font-size:12px">'+(esc(decl.signatoryName)||"—")+'</div><div style="font-size:11px;color:#6b7280">'+(esc(decl.signatoryRole)||"—")+'</div></div><div style="width:120px;border-top:1px solid #9ca3af"></div></div>';
   html+='</div>';
   return html;
 }
@@ -4150,7 +4153,7 @@ function renderCocDeclarationHtml(coc,d){
     '<div>'+(coc.specIds||[]).map(cocFindSpec).filter(Boolean).map(function(s){return '<span style="display:inline-block;background:#E4F0FF;color:#0052CC;border-radius:20px;padding:2px 8px;font-size:11px;margin:2px 4px 2px 0">'+esc(s.code)+'</span>';}).join("")+'</div>'+
     (!coc.specIds||coc.specIds.length===0?'<div style="font-size:11px;color:#9ca3af">—</div>':'')+'</div>';
   html+='<div style="font-size:10px;color:#9ca3af;margin:10px 0;line-height:1.4">'+d.cocDisclaimer+'</div>';
-  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><div><div style="font-size:11px;color:#9ca3af">'+esc(coc.place||"—")+', '+esc(coc.date)+'</div><div style="margin-top:14px;font-size:12px">'+(esc(coc.signatoryName)||"—")+'</div><div style="font-size:11px;color:#6b7280">'+(esc(coc.signatoryRole)||"—")+'</div></div><div style="width:120px;border-top:1px solid #9ca3af"></div></div>';
+  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><div><div style="font-size:11px;color:#9ca3af">'+esc(coc.place||"—")+', '+esc(dmy(coc.date))+'</div><div style="margin-top:14px;font-size:12px">'+(esc(coc.signatoryName)||"—")+'</div><div style="font-size:11px;color:#6b7280">'+(esc(coc.signatoryRole)||"—")+'</div></div><div style="width:120px;border-top:1px solid #9ca3af"></div></div>';
   html+='</div>';
   return html;
 }
@@ -8750,7 +8753,7 @@ function sharedDocHeaderHtml(d,opts){
     (opts.logo?'<img src="'+opts.logo+'" alt="">':'')+
     '<div class="dochead-company">'+esc(opts.orgName||"—")+'</div></div>';
   html+='<table class="docmeta"><tr><td class="k">'+d.docNo+'</td><td>'+esc(opts.docNo||"—")+'</td><td class="k">'+d.revision+'</td><td>'+esc(opts.revision||"—")+'</td></tr>';
-  html+='<tr><td class="k">'+d.docDate+'</td><td>'+esc(opts.docDate||"—")+'</td><td class="k">'+d.preparedBy+'</td><td>'+esc(opts.preparedBy||"—")+'</td></tr></table></div>';
+  html+='<tr><td class="k">'+d.docDate+'</td><td>'+esc(dmy(opts.docDate)||"—")+'</td><td class="k">'+d.preparedBy+'</td><td>'+esc(opts.preparedBy||"—")+'</td></tr></table></div>';
   return html;
 }
 
@@ -9058,24 +9061,24 @@ function coverDocxChildren(X,p,docKey,def){
 /* Standardverdier per dokumenttype */
 function coverDefaultsUcd(p){
   var d=t(),tags=projectEntries(p).map(function(e){return e.tag;}).filter(function(tg,i,a){return a.indexOf(tg)===i;});
-  var revs=(p.revisions||[]).filter(function(r){return r.revision||r.date||r.description;}).map(function(r){return [r.revision||"",r.date||"",r.description||"",r.preparedBy||"",r.checkedBy||"",r.approvedBy||""];});
-  if(!revs.length)revs=[[p.revision||"",p.docDate||"","",p.preparedBy||"","",""]];
+  var revs=(p.revisions||[]).filter(function(r){return r.revision||r.date||r.description;}).map(function(r){return [r.revision||"",dmy(r.date),r.description||"",r.preparedBy||"",r.checkedBy||"",r.approvedBy||""];});
+  if(!revs.length)revs=[[p.revision||"",dmy(p.docDate),"",p.preparedBy||"","",""]];
   return {title:d.genTitle+(tags.length?" – "+tags.map(function(tg){return tg.name;}).join(" / "):""),supplierDocNo:p.docNo||"",
-    tagNo:tags.map(function(tg){return tg.tagNo;}).filter(Boolean).join(", "),description:p.description||"",date:p.docDate||"",revRows:revs};
+    tagNo:tags.map(function(tg){return tg.tagNo;}).filter(Boolean).join(", "),description:p.description||"",date:dmy(p.docDate),revRows:revs};
 }
 function coverDefaultsDatasheet(tag,session){
   var d=t(),ds=session||tag.datasheetInfo||{};
-  return {title:d.datasheetTitle+" – "+(tag.name||""),supplierDocNo:ds.docNo||"",tagNo:tag.tagNo||"",description:"",date:ds.docDate||"",
-    revRows:[[ds.revision||"",ds.docDate||"","",ds.preparedBy||"","",""]]};
+  return {title:d.datasheetTitle+" – "+(tag.name||""),supplierDocNo:ds.docNo||"",tagNo:tag.tagNo||"",description:"",date:dmy(ds.docDate),
+    revRows:[[ds.revision||"",dmy(ds.docDate),"",ds.preparedBy||"","",""]]};
 }
 function coverDefaultsDecl(decl){
   return {title:(state.lang==="en"?"EU Declaration of Conformity":"EU-samsvarserklæring")+(decl.productName?" – "+decl.productName:""),supplierDocNo:decl.docNumber&&decl.docNumber!=="…"?decl.docNumber:"",
-    tagNo:"",description:"",date:decl.date||"",revRows:[["",decl.date||"","",decl.signatoryName||"","",""]]};
+    tagNo:"",description:"",date:dmy(decl.date),revRows:[["",dmy(decl.date),"",decl.signatoryName||"","",""]]};
 }
 function coverDefaultsCoc(coc){
   var d=t();
-  return {title:d.cocTitle+(coc.scopeDescription?" – "+coc.scopeDescription:""),supplierDocNo:coc.certNumber||"",tagNo:"",description:"",date:coc.date||"",
-    revRows:[[coc.revision||"",coc.date||"","",coc.preparedBy||"","",""]]};
+  return {title:d.cocTitle+(coc.scopeDescription?" – "+coc.scopeDescription:""),supplierDocNo:coc.certNumber||"",tagNo:"",description:"",date:dmy(coc.date),
+    revRows:[[coc.revision||"",dmy(coc.date),"",coc.preparedBy||"","",""]]};
 }
 /* Panel for valg av forside + felt per dokument (Datablad / DoC / CoC; UCD har det i forsidekortet) */
 function coverDocFieldsHtml(p,docKey,def,d,opts){
@@ -9237,7 +9240,7 @@ function buildDocxDoc(p,d){
     }catch(e){}
   }
   children.push(heading(p.companyName||"—",X.HeadingLevel.HEADING_3));
-  children.push(dataTable([d.docNo,d.revision,d.docDate,d.preparedBy],[[p.docNo,p.revision,p.docDate,p.preparedBy]]));
+  children.push(dataTable([d.docNo,d.revision,d.docDate,d.preparedBy],[[p.docNo,p.revision,dmy(p.docDate),p.preparedBy]]));
   children.push(heading(d.genTitle,X.HeadingLevel.TITLE));
   children.push(para(p.name+(p.customer?" · "+p.customer:"")));
   if(p.purpose)children.push(labelValue(d.docPurpose,p.purpose));
@@ -9830,7 +9833,7 @@ function bindDocumentEvents(){
 
     addSheet("Dokumentinfo",[
       [d.companyName,p.companyName||""],
-      [d.docNo,p.docNo||""],[d.revision,p.revision||""],[d.docDate,p.docDate||""],[d.preparedBy,p.preparedBy||""],
+      [d.docNo,p.docNo||""],[d.revision,p.revision||""],[d.docDate,dmy(p.docDate)],[d.preparedBy,p.preparedBy||""],
       [d.docSupplier,p.supplier||""],[d.docPurpose,p.purpose||""],[d.docDescription,p.description||""],
       [d.sysCapacity,p.sysCapacity||""],[d.sysMaxLoad,p.sysMaxLoad||""],[d.sysChar,p.sysChar||""]
     ]);
@@ -10617,7 +10620,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-11.3";
+var APP_VERSION="2026-12-11.4";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
