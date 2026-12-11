@@ -3501,7 +3501,7 @@ var state={
   ],
   projects:[
     {id:uid(),name:"Prosjekt 2 – Offshore leveranse",customer:"",sysCapacity:"",sysMaxLoad:"",sysChar:"",
-     companyName:"Bergen Hydraulic AS",docNo:"UCD-0001",revision:"A",docDate:"",preparedBy:"Kenneth Hansen",logoDataUrl:"",
+     companyName:"Bergen Hydraulic AS",docNo:"UCD-0001",revision:"01",docDate:"",preparedBy:"Kenneth Hansen",logoDataUrl:"",
      purpose:"Dokumentere forventet utility-forbruk for offshoreleveransen slik at mottakende fartøy/installasjon kan dimensjonere forsyning.",
      description:"HPU og markrankran levert som del av Prosjekt 2.",supplier:"Bergen Hydraulic AS",
      assumptions:[{id:uid(),description:"Samtidighetsfaktor mellom HPU og kran er ikke verifisert mot faktisk driftsprofil.",discipline:"Elektro",status:"open"}],
@@ -3509,7 +3509,7 @@ var state={
        {id:uid(),description:"Bekreft om kran EOS og HPU EOS kan opptre samtidig.",discipline:"Elektro",status:"open"}
      ],
      references:[{id:uid(),category:"vendorDoc",description:"PK41002MD produktdatablad",notes:""}],
-     revisions:[{id:uid(),revision:"A",date:"",description:"Issued For Project Acceptance",preparedBy:"Kenneth Hansen",checkedBy:"",approvedBy:""}],
+     revisions:[{id:uid(),revision:"01",date:"",description:"Issued For Project Acceptance",preparedBy:"Kenneth Hansen",checkedBy:"",approvedBy:""}],
      utilityRegister:[
        {id:uid(),utilId:"U-01",utilName:"elecAC",medium:"230/440V AC / 50Hz",capacityUnit:"kVA",distLevel:"MCC",availCap:"",remarks:""},
        {id:uid(),utilId:"U-02",utilName:"elecDC",medium:"24V DC",capacityUnit:"VA",distLevel:"Control panel",availCap:"",remarks:""},
@@ -3713,8 +3713,8 @@ function revNext(r){
   if(!s)return "01";
   var m=/^(.*?)(\d+)$/.exec(s);
   if(m){var n=String(parseInt(m[2],10)+1);while(n.length<m[2].length)n="0"+n;return m[1]+n;}
-  if(/^[A-Ya-y]$/.test(s))return String.fromCharCode(s.charCodeAt(0)+1);
-  if(/^[Zz]$/.test(s))return s==="Z"?"AA":"aa";
+  /* Revisjonsloggen nummereres 01, 02, 03 … – en gammel bokstav-revisjon (A, B …) får neste nummer */
+  if(/^[A-Za-z]$/.test(s)){var k=s.toUpperCase().charCodeAt(0)-64+1;return (k<10?"0":"")+k;}
   return s+"-1";
 }
 function revLatest(p){var r=(p.revisions||[]).filter(function(x){return x.revision||x.date;});return r.length?r[r.length-1]:null;}
@@ -6049,7 +6049,10 @@ function migrateLinesToConsumers(tag){
 }
 /* Dokumentasjonen er alltid på engelsk: gammel norsk standardtekst i revisjonsloggen byttes ut */
 var REV_LEGACY_DESC=/^\s*første utgivelse\s*$/i;
-function migrateRevisionTexts(){var ch=false;(state.projects||[]).forEach(function(p){(p.revisions||[]).forEach(function(r){if(r&&REV_LEGACY_DESC.test(r.description||"")){r.description="Issued For Project Acceptance";ch=true;}});});return ch;}
+function revLetterToNum(v){var x=String(v||"").trim();if(!/^[A-Za-z]$/.test(x))return v;var k=x.toUpperCase().charCodeAt(0)-64;return (k<10?"0":"")+k;}
+function migrateRevisionTexts(){var ch=false;(state.projects||[]).forEach(function(p){
+    if(p.revision&&revLetterToNum(p.revision)!==p.revision){p.revision=revLetterToNum(p.revision);ch=true;}
+    (p.revisions||[]).forEach(function(r){if(r&&r.revision&&revLetterToNum(r.revision)!==r.revision){r.revision=revLetterToNum(r.revision);ch=true;}});(p.revisions||[]).forEach(function(r){if(r&&REV_LEGACY_DESC.test(r.description||"")){r.description="Issued For Project Acceptance";ch=true;}});});return ch;}
 function migrateAllConsumers(){var ch=migrateRevisionTexts();(state.tags||[]).forEach(function(tg){if(migrateLinesToConsumers(tg))ch=true;});return ch;}
 function bindConsumerEvents(){
   document.querySelectorAll("[data-cAdd]").forEach(function(b){b.onclick=function(){state.consumerEdit={tagId:b.getAttribute("data-cAdd"),id:""};renderLibrary();
@@ -8168,7 +8171,7 @@ function bindProjectEvents(){
     var name=val("fp_name");
     if(!name){alert(state.lang==="no"?"Prosjektnavn er påkrevd.":"Project name is required.");return;}
     var p={id:uid(),name:name,customer:val("fp_customer"),sysCapacity:"",sysMaxLoad:"",sysChar:"",
-      companyName:"",docNo:"",revision:"A",docDate:"",preparedBy:"",purpose:"",description:"",supplier:"",logoDataUrl:"",
+      companyName:"",docNo:"",revision:"01",docDate:"",preparedBy:"",purpose:"",description:"",supplier:"",logoDataUrl:"",
       assumptions:[],openItems:[],references:[],revisions:[],utilityRegister:[],products:[],utilityRequirements:[],dataQuality:[],
       operatingModes:[],loadCases:[],structureTree:[],tagLinks:[]};
     state.projects.push(p);
@@ -10599,7 +10602,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-11.1";
+var APP_VERSION="2026-12-11.2";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
