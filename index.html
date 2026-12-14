@@ -8967,7 +8967,7 @@ function coverDocData(p,docKey,def){
   r.title=pick("title",def.title);r.projectDocNo=pick("projectDocNo","");r.supplierDocNo=pick("supplierDocNo",def.supplierDocNo);
   r.tagNo=pick("tagNo",def.tagNo);r.area=pick("area",cv.area);r.system=pick("system",cv.system);r.networkNo=pick("networkNo",cv.networkNo);
   r.description=pick("description",def.description);r.certifiedBy=pick("certifiedBy","");r.totalSheets=pick("totalSheets","");
-  r.date=def.date||"";r.customerProjectNo=cv.customerProjectNo||"";r.installation=cv.installation||"";
+  r.date="";  /* «Date» hører til kundens stempel (dato for stempling) – fylles aldri ut av oss */r.customerProjectNo=cv.customerProjectNo||"";r.installation=cv.installation||"";
   var rows=(def.revRows||[]).map(function(x){return x.slice();});
   if(rows.length){var last=rows[rows.length-1];
     if(o.revDesc)last[2]=o.revDesc;if(o.execBy)last[3]=o.execBy;if(o.checkedBy)last[4]=o.checkedBy;if(o.approvedBy)last[5]=o.approvedBy;}
@@ -10682,7 +10682,7 @@ function syncUnionDeleted(src){
    APP_VERSION må økes ved hver publisering. Appen sjekker index.html på serveren jevnlig.
    Er serverens versjon nyere, vises en oppdateringslinje, og automatisk sky-synk stoppes
    til siden er oppdatert – gammel kode skal ikke skrive over data som ny kode har lagret. */
-var APP_VERSION="2026-12-11.9";
+var APP_VERSION="2026-12-14.1";
 var appOutdated=false,appNewVersion="";
 /* Sammenlign "ÅÅÅÅ-MM-DD.n" tallmessig (tekstsammenligning gjør .10 < .9) */
 function appVerCmp(a,b){
